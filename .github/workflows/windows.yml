@@ -1,0 +1,76 @@
+name: Windows verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keep build output and temporary files on D
+        run: |
+          $taskRoot = 'D:\globalundo-ci'
+          $paths = @{
+            CARGO_HOME = "$taskRoot\cargo"
+            RUSTUP_HOME = "$taskRoot\rustup"
+            CARGO_TARGET_DIR = "$taskRoot\target"
+            TEMP = "$taskRoot\temp"
+            TMP = "$taskRoot\temp"
+          }
+          foreach ($entry in $paths.GetEnumerator()) {
+            New-Item -ItemType Directory -Force -Path $entry.Value | Out-Null
+            "$($entry.Key)=$($entry.Value)" >> $env:GITHUB_ENV
+          }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            D:\globalundo-ci\cargo\registry
+            D:\globalundo-ci\cargo\git
+          key: windows-dependencies-${{ hashFiles('Cargo.lock') }}
+      - name: Install the repository's pinned Rust toolchain
+        run: |
+          $match = [regex]::Match((Get-Content rust-toolchain.toml -Raw), 'channel\s*=\s*"([^"]+)"')
+          if (-not $match.Success) { throw 'Missing pinned Rust toolchain' }
+          rustup toolchain install $match.Groups[1].Value --profile minimal --component rustfmt,clippy
+          if ($LASTEXITCODE -ne 0) { throw 'Rust toolchain installation failed' }
+      - name: Format and Clippy checks
+        run: |
+          ./tools/cargo.ps1 -CargoArguments @('fmt', '--all', '--', '--check')
+          if ($LASTEXITCODE -ne 0) { throw 'Rust format check failed' }
+          ./tools/cargo.ps1 -CargoArguments @('clippy', '--locked', '--all-targets', '--', '-D', 'warnings')
+          if ($LASTEXITCODE -ne 0) { throw 'Clippy check failed' }
+      - name: Rust and legacy log compatibility tests
+        run: ./tools/verify.ps1
+      - name: Synthetic performance benchmarks
+        run: |
+          ./tools/cargo.ps1 -CargoArguments @('bench', '--bench', 'performance', '--locked', '--', '--noplot')
+          if ($LASTEXITCODE -ne 0) { throw 'Performance benchmarks failed' }
+      - name: Collect verification results
+        if: always()
+        run: |
+          $results = Join-Path $env:GITHUB_WORKSPACE 'artifacts\windows-verification'
+          New-Item -ItemType Directory -Force -Path $results | Out-Null
+          $source = Join-Path $env:CARGO_TARGET_DIR 'criterion'
+          if (Test-Path -LiteralPath $source) {
+            Copy-Item -LiteralPath $source -Destination $results -Recurse -Force
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-verification
+          path: artifacts/windows-verification
+          if-no-files-found: warn

@@ -1,0 +1,45 @@
+[package]
+name = "global-undo"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.95"
+build = "build.rs"
+description = "Windows local text history and undo tool"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/nightwaterchen/GlobalUndo"
+
+[dependencies]
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_System_SystemServices", "Win32_System_Memory", "Win32_System_Threading", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_TaskScheduler", "Win32_System_DataExchange", "Win32_System_Diagnostics_ToolHelp", "Win32_System_ProcessStatus", "Win32_System_Com_StructuredStorage", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_Graphics_Direct2D", "Win32_Graphics_Direct2D_Common", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Imaging", "Win32_UI_Accessibility", "Win32_UI_Controls", "Win32_UI_Controls_Dialogs", "Win32_UI_Input_Ime", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_UI_HiDpi", "Win32_Storage_FileSystem"] }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+aes-gcm = "0.10"
+argon2 = "0.5"
+x25519-dalek = { version = "2", features = ["static_secrets", "zeroize"] }
+sha2 = "0.10"
+zeroize = { version = "1", features = ["derive"] }
+windows-core = "=0.62.2"
+chrono = "0.4"
+unicode-segmentation = "1"
+unicode-general-category = "1"
+raw-window-handle = "0.6"
+png = "=0.18.1"
+tracelogging = "1"
+regex = "1"
+csv = "1"
+qrcode = { version = "0.14", default-features = false }
+similar = "2"
+
+[dev-dependencies]
+windows = { version = "=0.62.2", features = ["Win32_System_Com_Marshal"] }
+criterion = { version = "0.5.1", features = ["html_reports"] }
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[[bench]]
+name = "performance"
+harness = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"
