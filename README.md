@@ -3,7 +3,7 @@
 > 没有任何一个时代我们会在聊天框里工作这么长时间，相信很多人都有不小心弄丢一大段提示词的经历。
 > **全局撤销**是一个本地兜底工具：尽可能记录你在各个软件里的输入并按应用分类，误删后一键唤出找回。
 
-![全局撤销演示：误删找回](docs/globalundo-demo.gif)
+<a href="docs/globalundo-demo.gif?raw=true"><picture><source type="image/webp" srcset="docs/globalundo-demo.webp"><img src="docs/globalundo-demo.gif" alt="全局撤销演示：误删找回" width="800"></picture></a>
 
 这是一个纯粹的本地软件，没有云端接口，没有上传风险。为了方便找回，软件内置了去重与整理算法，会把改错碎片合并并突出重点；如果没在默认列表里看到想要的内容，切到「全部显示」就能查到所有原始记录（只是找起来会稍微费点劲）。
 
